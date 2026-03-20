@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget personnel 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #ffffff;
+    color: #1a1a18;
+    padding: 2.5rem 2rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .page-emoji { font-size: 42px; margin-bottom: 0.5rem; display: block; }
+  .page-title { font-size: 30px; font-weight: 500; letter-spacing: -0.5px; margin-bottom: 0.25rem; }
+  .page-subtitle { font-size: 13px; color: #73726c; margin-bottom: 2rem; }
+  .divider { height: 0.5px; background: rgba(0,0,0,0.1); margin: 1.75rem 0; }
+  .section-label {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #9aa5b0; margin-bottom: 0.75rem;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.75rem; }
+  .kpi-card { background: #f5f4f0; border-radius: 8px; padding: 1rem 1.1rem; }
+  .kpi-label { font-size: 12px; color: #73726c; margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 500; font-family: 'DM Mono', monospace; letter-spacing: -0.5px; }
+  .kpi-delta { font-size: 11px; margin-top: 4px; }
+  .kpi-delta.up { color: #2a7d4f; }
+  .kpi-delta.down { color: #b94040; }
+  .charts-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 1.75rem; }
+  .chart-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1.1rem 1.25rem; }
+  .chart-title { font-size: 13px; font-weight: 500; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; }
+  .legend { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .legend-left { display: flex; align-items: center; gap: 7px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+  .legend-pct { color: #73726c; font-family: 'DM Mono', monospace; }
+  .budget-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.75rem; }
+  .budget-row { display: flex; flex-direction: column; gap: 5px; }
+  .budget-meta { display: flex; justify-content: space-between; font-size: 13px; }
+  .budget-name { font-weight: 500; }
+  .budget-amounts { color: #73726c; font-family: 'DM Mono', monospace; font-size: 12px; }
+  .progress-track { height: 5px; background: rgba(0,0,0,0.08); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; }
+  .table-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; overflow: hidden; margin-bottom: 1.75rem; }
+  .table-header { padding: 0.9rem 1.25rem; border-bottom: 0.5px solid rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+  .table-title { font-size: 13px; font-weight: 500; }
+  .table-badge { font-size: 11px; background: #f5f4f0; color: #73726c; padding: 3px 10px; border-radius: 99px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead th { font-size: 11px; font-weight: 500; color: #9aa5b0; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.6rem 1.25rem; text-align: left; border-bottom: 0.5px solid rgba(0,0,0,0.08); }
+  tbody td { padding: 0.7rem 1.25rem; border-bottom: 0.5px solid rgba(0,0,0,0.06); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f9f8f5; }
+  .cat-pill { display: inline-flex; align-items: center; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .cat-logement { background: #dbeafe; color: #1e40af; }
+  .cat-transport { background: #fef3c7; color: #92400e; }
+  .cat-alimentation { background: #d1fae5; color: #065f46; }
+  .cat-loisirs { background: #ede9fe; color: #5b21b6; }
+  .cat-sante { background: #fee2e2; color: #991b1b; }
+  .cat-abonnements { background: #f0fdf4; color: #166534; }
+  .amount-neg { color: #b94040; font-family: 'DM Mono', monospace; }
+  .amount-pos { color: #2a7d4f; font-family: 'DM Mono', monospace; }
+  .amount-neu { font-family: 'DM Mono', monospace; color: #73726c; }
+  .goals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.75rem; }
+  .goal-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem 1.1rem; }
+  .goal-icon { font-size: 18px; margin-bottom: 0.4rem; }
+  .goal-name { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+  .goal-target { font-size: 11px; color: #9aa5b0; margin-bottom: 8px; }
+  .goal-progress-label { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+  .goal-current { font-weight: 500; font-family: 'DM Mono', monospace; }
+  .goal-of { color: #9aa5b0; }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .goals-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<span class="page-emoji">💰</span>
+<div class="page-title">Budget personnel — 2025</div>
+<div class="page-subtitle">Dernière mise à jour : mars 2025 · Vue mensuelle</div>
+
+<div class="divider"></div>
+
+<div class="section-label">Vue d'ensemble</div>
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Revenus du mois</div>
+    <div class="kpi-value">3 850 €</div>
+    <div class="kpi-delta up">↑ +2,4% vs fév.</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Dépenses totales</div>
+    <div class="kpi-value">2 610 €</div>
+    <div class="kpi-delta down">↑ +8,1% vs fév.</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Épargne nette</div>
+    <div class="kpi-value">1 240 €</div>
+    <div class="kpi-delta up">↑ 32% du revenu</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Solde courant</div>
+    <div class="kpi-value">6 740 €</div>
+    <div class="kpi-delta up">↑ +1 240 € ce mois</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-label">Analyse graphique</div>
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title">Revenus vs Dépenses — 6 derniers mois</div>
+    <div class="chart-wrap" style="height:200px;"><canvas id="barChart"></canvas></div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:#73726c;">
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:#2a7d4f;display:inline-block;"></span>Revenus</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:#b94040;display:inline-block;"></span>Dépenses</span>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Répartition des dépenses</div>
+    <div class="chart-wrap" style="height:140px;"><canvas id="donutChart"></canvas></div>
+    <div class="legend">
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#3b6d91;"></span><span>Logement</span></div><span class="legend-pct">38%</span></div>
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#e8a838;"></span><span>Alimentation</span></div><span class="legend-pct">22%</span></div>
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#5b8a5e;"></span><span>Transport</span></div><span class="legend-pct">14%</span></div>
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#7c5cbf;"></span><span>Loisirs</span></div><span class="legend-pct">13%</span></div>
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#b94040;"></span><span>Santé</span></div><span class="legend-pct">7%</span></div>
+      <div class="legend-row"><div class="legend-left"><span class="legend-dot" style="background:#9aa5b4;"></span><span>Autres</span></div><span class="legend-pct">6%</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-card" style="margin-bottom:1.75rem;">
+  <div class="chart-title">Évolution de l'épargne cumulée — 12 mois</div>
+  <div class="chart-wrap" style="height:160px;"><canvas id="lineChart"></canvas></div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-label">Suivi budgétaire par catégorie</div>
+<div class="budget-list">
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">🏠 Logement</span><span class="budget-amounts">990 € / 1 000 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:99%;background:#3b6d91;"></div></div>
+  </div>
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">🛒 Alimentation</span><span class="budget-amounts">574 € / 600 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:96%;background:#e8a838;"></div></div>
+  </div>
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">🚗 Transport</span><span class="budget-amounts">265 € / 350 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:76%;background:#5b8a5e;"></div></div>
+  </div>
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">🎭 Loisirs</span><span class="budget-amounts">340 € / 300 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:100%;background:#b94040;"></div></div>
+  </div>
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">💊 Santé</span><span class="budget-amounts">182 € / 250 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:73%;background:#c05a5a;"></div></div>
+  </div>
+  <div class="budget-row">
+    <div class="budget-meta"><span class="budget-name">📱 Abonnements</span><span class="budget-amounts">89 € / 100 €</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:89%;background:#7c5cbf;"></div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-label">Transactions récentes</div>
+<div class="table-card">
+  <div class="table-header">
+    <span class="table-title">Mars 2025</span>
+    <span class="table-badge">18 opérations</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:90px;">Date</th>
+        <th>Description</th>
+        <th style="width:130px;">Catégorie</th>
+        <th style="width:100px;text-align:right;">Montant</th>
+        <th style="width:100px;text-align:right;">Solde</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td style="color:#73726c;font-size:12px;">18 mars</td><td>Virement salaire</td><td></td><td class="amount-pos" style="text-align:right;">+3 850,00 €</td><td class="amount-neu" style="text-align:right;">6 740,00 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">17 mars</td><td>Loyer mars</td><td><span class="cat-pill cat-logement">Logement</span></td><td class="amount-neg" style="text-align:right;">−900,00 €</td><td class="amount-neu" style="text-align:right;">2 890,00 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">15 mars</td><td>Carrefour Market</td><td><span class="cat-pill cat-alimentation">Alimentation</span></td><td class="amount-neg" style="text-align:right;">−87,40 €</td><td class="amount-neu" style="text-align:right;">3 790,00 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">14 mars</td><td>SNCF — Paris ↔ Lyon</td><td><span class="cat-pill cat-transport">Transport</span></td><td class="amount-neg" style="text-align:right;">−62,00 €</td><td class="amount-neu" style="text-align:right;">3 877,40 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">12 mars</td><td>Netflix + Spotify</td><td><span class="cat-pill cat-abonnements">Abonnements</span></td><td class="amount-neg" style="text-align:right;">−25,98 €</td><td class="amount-neu" style="text-align:right;">3 939,40 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">10 mars</td><td>Pharmacie Centrale</td><td><span class="cat-pill cat-sante">Santé</span></td><td class="amount-neg" style="text-align:right;">−43,50 €</td><td class="amount-neu" style="text-align:right;">3 965,38 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">8 mars</td><td>Restaurant Le Bistrot</td><td><span class="cat-pill cat-loisirs">Loisirs</span></td><td class="amount-neg" style="text-align:right;">−68,00 €</td><td class="amount-neu" style="text-align:right;">4 008,88 €</td></tr>
+      <tr><td style="color:#73726c;font-size:12px;">5 mars</td><td>EDF — électricité</td><td><span class="cat-pill cat-logement">Logement</span></td><td class="amount-neg" style="text-align:right;">−90,00 €</td><td class="amount-neu" style="text-align:right;">4 076,88 €</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-label">Objectifs d'épargne</div>
+<div class="goals-grid">
+  <div class="goal-card">
+    <div class="goal-icon">✈️</div>
+    <div class="goal-name">Voyage Japon</div>
+    <div class="goal-target">Objectif : 3 500 €</div>
+    <div class="goal-progress-label"><span class="goal-current">2 100 €</span><span class="goal-of">60%</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:60%;background:#3b6d91;"></div></div>
+  </div>
+  <div class="goal-card">
+    <div class="goal-icon">🚗</div>
+    <div class="goal-name">Nouveau véhicule</div>
+    <div class="goal-target">Objectif : 12 000 €</div>
+    <div class="goal-progress-label"><span class="goal-current">4 800 €</span><span class="goal-of">40%</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:40%;background:#5b8a5e;"></div></div>
+  </div>
+  <div class="goal-card">
+    <div class="goal-icon">🏦</div>
+    <div class="goal-name">Fonds d'urgence</div>
+    <div class="goal-target">Objectif : 10 000 €</div>
+    <div class="goal-progress-label"><span class="goal-current">8 200 €</span><span class="goal-of">82%</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:82%;background:#7c5cbf;"></div></div>
+  </div>
+</div>
+
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#73726c';
+const gridColor = 'rgba(0,0,0,0.06)';
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Oct','Nov','Déc','Jan','Fév','Mars'],
+    datasets: [
+      { data: [3600,3700,3750,3780,3760,3850], backgroundColor: 'rgba(42,125,79,0.75)', borderRadius: 4, borderSkipped: false },
+      { data: [2480,2750,2900,2400,2415,2610], backgroundColor: 'rgba(185,64,64,0.65)', borderRadius: 4, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false } },
+      y: { grid: { color: gridColor }, border: { display: false }, ticks: { callback: v => v >= 1000 ? (v/1000).toFixed(1)+'k €' : v } }
+    }
+  }
+});
+
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Logement','Alimentation','Transport','Loisirs','Santé','Autres'],
+    datasets: [{ data: [38,22,14,13,7,6], backgroundColor: ['#3b6d91','#e8a838','#5b8a5e','#7c5cbf','#b94040','#9aa5b4'], borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '68%',
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ' : ' + ctx.parsed + '%' } } }
+  }
+});
+
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: ['Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc','Jan','Fév','Mars'],
+    datasets: [{ data: [1200,2300,3100,3900,4600,5000,5400,5900,6100,5800,6400,7640], borderColor: '#3b6d91', backgroundColor: 'rgba(59,109,145,0.08)', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#3b6d91', pointBorderColor: '#ffffff', pointBorderWidth: 2 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false } },
+      y: { grid: { color: gridColor }, border: { display: false }, ticks: { callback: v => v >= 1000 ? (v/1000).toFixed(0)+'k €' : v } }
+    }
+  }
+});
+</script>
+</body>
+</html>
